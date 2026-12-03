@@ -56,14 +56,14 @@ parse_uci :: proc(engine: ^Engine, command: string, search: ^SearchState) -> (qu
     if len(tokens) == 0 do return
 
     switch tokens[0] {
+
     case "uci": fmt.printfln("info author %v\ninfo id Chesire %v\nuciok", uci_handshake(engine))
     case "isready": fmt.println("readyok")
     case "ucinewgame": uci_new_game(engine)
     case "position": parse_position(engine, tokens, command)
     case "go": parse_go(engine, tokens, search)
     case "stop": stop_search(search)
-    case "quit":
-        clean_up(engine); return true
+    case "quit": if true {clean_up(engine); return true}     // odd syntax lets sit on own line
     case: warn_ignore(command, "unknown")
     }
 
@@ -84,6 +84,9 @@ parse_position :: proc(engine: ^Engine, tokens: []string, command: string) {
     for token in tokens do switch token {
     case "startpos":
         board = chess.parse_fen(chess.STARTING_FEN) or_else panic("bad starting fen")
+        rest = tokens[1:]
+    case "kiwipete":
+        board = chess.parse_fen(chess.KIWIPETE_FEN) or_else panic("bad kiwipete fen")
         rest = tokens[1:]
     case "fen":
         end := len(tokens)
@@ -114,8 +117,6 @@ parse_position :: proc(engine: ^Engine, tokens: []string, command: string) {
         }
     }
 
-    fmt.printfln("info string GOT MOVES: %v", moves[:])
-
     uci_position(engine, board, moves[:])
 }
 
@@ -135,6 +136,7 @@ parse_go :: proc(engine: ^Engine, tokens: []string, search: ^SearchState) {
         case "movetime": if next_ok do params.movetime = next_int
         case "depth": if next_ok do params.depth = next_int
         case "infinite": params.infinite = true
+        case "perft": if next_ok do params.depth, params.perft = next_int, true
         }
     }
 

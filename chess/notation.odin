@@ -90,18 +90,11 @@ positive :: proc(i: int) -> (int, bool) {
 }
 
 read_coord :: proc(str: string) -> (coord: Coord, ok: bool) {
-    if strings.rune_count(str) != 2 {return}
-    file, rank: int
-    for r, i in str {
-        switch i {
-        case 0: file = rune_to_file(r)
-        case 1: rank = rune_to_rank(r)
-        }
-    }
-    if file > 0 && rank > 0 {
-        return rf(uint(file), uint(rank)), true
-    }
-    return
+    if len(str) != 2 {return}
+    f := int(str[0]) - 'a'
+    r := int(str[1]) - '1'
+    if f < 0 || f > 7 || r < 0 || r > 7 {return}
+    return rf(uint(f), uint(r)), true
 }
 
 coord_to_runes :: proc(crd: Coord) -> [2]rune {

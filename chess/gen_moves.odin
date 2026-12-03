@@ -20,15 +20,17 @@ gen_moves :: proc(board: Board, crd: Coord) -> (moves: [dynamic]Move) {
     moves = gen_pseudo_moves(board, crd)
     piece := board.pieces[crd]
 
+    if piece.type == .None do return
+
     temp_moves := moves[:]; moves = {}
     for move in temp_moves {
         taken := board.pieces[move.to]
 
-        taking_own_color := taken.type != .None && taken.color == piece.color
+        if taken.type != .None && taken.color == piece.color do continue
 
         moved_board := board
         make_unchecked(&moved_board, move)
-        king_in_check := king_is_in_check(moved_board, piece.color)
+        if king_is_in_check(moved_board, piece.color) do continue
 
         castle_unsafe := false
         if is_castling(board, move) != .None {
@@ -37,9 +39,9 @@ gen_moves :: proc(board: Board, crd: Coord) -> (moves: [dynamic]Move) {
             castle_unsafe = square_is_attacked(board, move.from, enemy) || square_is_attacked(board, through, enemy)
         }
 
-        if !taking_own_color && !king_in_check && !castle_unsafe {
-            append(&moves, move)
-        }
+        if castle_unsafe do continue
+
+        append(&moves, move)
     }
 
     return moves

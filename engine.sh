@@ -9,13 +9,13 @@ elif [[ $1 == "build" ]]; then
         echo "No engine selected."
     else
         mkdir -p bin
-        odin build uci_builder -define:ENGINE=$2 -out:bin/$2.bin
+        odin build uci_builder -define:ENGINE=$2 -out:bin/$2.bin -o:speed
     fi
 elif [[ $1 == "run" ]]; then
     if [[ $2 == "" ]]; then
         echo "No engine selected."
     else
-        odin run uci_builder -define:ENGINE=$2
+        odin run uci_builder -define:ENGINE=$2 -o:speed
     fi
 elif [[ $1 == "debug" ]]; then
     if [[ $2 == "" ]]; then

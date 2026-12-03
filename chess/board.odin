@@ -60,6 +60,10 @@ Color :: enum u8 {
     White,
 }
 
+color_to_move :: proc(board: Board) -> Color {
+    return .Black if .BlackToMove in board.flags else .White
+}
+
 opposite :: #force_inline proc(color: Color) -> Color {
     return .Black if color == .White else .White
 }

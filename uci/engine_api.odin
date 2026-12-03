@@ -53,7 +53,9 @@ search_worker :: proc(job: SearchJob) {
     check("go", job.engine.uci_go)
 
     best, ponder := job.engine.uci_go(job.engine.data, job.params, job.ctrl)
-    fmt.printfln("bestmove %s", chess.move_to_string(best))
+    if !job.params.perft {
+        fmt.printfln("bestmove %s", chess.move_to_string(best))
+    }
 }
 
 start_search :: proc(engine: ^Engine, params: GoParams, s: ^SearchState) {

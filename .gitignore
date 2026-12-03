@@ -1,3 +1,4 @@
 *.bin.dSYM/Contents/
 bin/
 .DS_Store
+*.bin

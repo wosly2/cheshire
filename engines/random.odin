@@ -49,21 +49,26 @@ random_go :: proc(
 ) {
     engine := cast(^RandomEngineData)engine_data
 
-    player_color: chess.Color = .Black if chess.BoardFlag.BlackToMove in engine.board.flags else .White // here
+    if params.perft {
+        naive_perft(engine.board, params.depth.? or_else 1)
+        return
+    }
 
+    player_color := chess.color_to_move(engine.board)
     candidates := chess.move_candidates(engine.board, player_color)
     legal := make([dynamic]chess.Move, context.temp_allocator)
 
     for candidate in candidates {
         move := candidate
-        if chess.pawn_is_promoted(engine.board, move) {
-            move.promote = .Queen
-        }
+        // if chess.pawn_is_promoted(engine.board, move) {
+        //     move.promote = .Queen
+        // }
 
         trial := engine.board
         if chess.make_checked(&trial, move) {
             append(&legal, move)
         }
+        append(&legal, move)
     }
 
     if len(legal) == 0 {
