@@ -33,8 +33,6 @@ run_engine :: proc(engine: Engine) {
 
         quit := parse_uci(&engine, bufio.scanner_text(&scanner), search)
         if quit do break
-
-        free_all(context.temp_allocator)
     }
 
     if err := bufio.scanner_error(&scanner); err != nil {
@@ -51,7 +49,7 @@ warn_ignore :: proc(command, reason: string) {
 }
 
 parse_uci :: proc(engine: ^Engine, command: string, search: ^SearchState) -> (quit: bool) {
-    tokens := strings.split(command, " ")[:]
+    tokens := strings.split(command, " ", context.temp_allocator)[:]
 
     if len(tokens) == 0 do return
 
