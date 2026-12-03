@@ -57,7 +57,7 @@ parse_uci :: proc(engine: ^Engine, command: string, search: ^SearchState) -> (qu
 
     switch tokens[0] {
 
-    case "uci": fmt.printfln("info author %v\ninfo id Chesire %v\nuciok", uci_handshake(engine))
+    case "uci": fmt.printfln("id author %v\nid name Chesire %v\nuciok", uci_handshake(engine))
     case "isready": fmt.println("readyok")
     case "ucinewgame": uci_new_game(engine)
     case "position": parse_position(engine, tokens, command)
