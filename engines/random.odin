@@ -53,31 +53,15 @@ random_go :: proc(
         naive_perft(engine.board, params.depth.? or_else 1)
         return
     }
+    candidates := chess.move_candidates(engine.board, chess.color_to_move(engine.board))
 
-    player_color := chess.color_to_move(engine.board)
-    candidates := chess.move_candidates(engine.board, player_color)
-    legal := make([dynamic]chess.Move, context.temp_allocator)
-
-    for candidate in candidates {
-        move := candidate
-        // if chess.pawn_is_promoted(engine.board, move) {
-        //     move.promote = .Queen
-        // }
-
-        trial := engine.board
-        if chess.make_checked(&trial, move) {
-            append(&legal, move)
-        }
-        append(&legal, move)
-    }
-
-    if len(legal) == 0 {
+    if len(candidates) == 0 {
         best_move, ponder = chess.NO_MOVE, chess.NO_MOVE
     }
 
     if params.infinite do for !uci.stop_requested(ctrl) {}
 
-    return rand.choice(legal[:], gen = engine.rng), chess.NO_MOVE
+    return rand.choice(candidates[:][:], gen = engine.rng), chess.NO_MOVE
 }
 
 random_position :: proc(engine_data: rawptr, starting_pos: chess.Board, moves: []chess.Move) {
