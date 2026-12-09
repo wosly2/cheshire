@@ -3,6 +3,7 @@ bin/
 .DS_Store
 *.bin
 hidden/
+temp/
 *.temp
 *.tmp
 odinfmt.json

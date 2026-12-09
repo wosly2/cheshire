@@ -8,7 +8,7 @@ import "../uci"
 
 /* === API === */
 
-RANDOM_ENGINE :: uci.Engine {
+RANDOM :: uci.Engine {
     init          = random_init,
     uci_go        = random_go,
     uci_handshake = random_handshake,
@@ -22,7 +22,7 @@ RandomEngineData :: struct {
 }
 
 random_handshake :: proc(engine_data: rawptr) -> (author, id: string) {
-    return "sawyerjackson", "random"
+    return "sawyerjackson", "Random"
 }
 
 random_init :: proc() -> rawptr {
@@ -50,10 +50,10 @@ random_go :: proc(
     engine := cast(^RandomEngineData)engine_data
 
     if params.perft {
-        naive_perft(engine.board, params.depth.? or_else 1)
+        perft_helper(engine.board, params.depth.? or_else 1)
         return
     }
-    candidates := chess.move_candidates(engine.board, chess.color_to_move(engine.board))
+    candidates := chess.all_moves(engine.board, chess.color_to_move(engine.board))
 
     if len(candidates) == 0 {
         best_move, ponder = chess.NO_MOVE, chess.NO_MOVE
@@ -67,5 +67,5 @@ random_go :: proc(
 random_position :: proc(engine_data: rawptr, starting_pos: chess.Board, moves: []chess.Move) {
     engine := cast(^RandomEngineData)engine_data
 
-    naive_position(&engine.board, starting_pos, moves)
+    naive_position_helper(&engine.board, starting_pos, moves)
 }

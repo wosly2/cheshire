@@ -6,8 +6,10 @@ import engs "../engines"
 import "../uci"
 
 engines := map[string]uci.Engine {
-    "example" = engs.EXAMPLE_ENGINE,
-    "random"  = engs.RANDOM_ENGINE,
+    "random"    = engs.RANDOM,
+    "greedy"    = engs.GREEDY,
+    "negamax"   = engs.NEGAMAX,
+    "alphabeta" = engs.ALPHABETA,
 }
 
 ENGINE :: #config(ENGINE, "")

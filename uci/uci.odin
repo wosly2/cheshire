@@ -15,7 +15,8 @@ run_engine :: proc(engine: Engine) {
     fmt.println("_|       _|_|_|_|   _|_|_|       _|_|     _|_|_|_|     _|     _|_|_|     _|_|_|  ")
     fmt.println("_|       _|    _|   _|               _|   _|    _|     _|     _|    _|   _|      ")
     fmt.println("_|_|_|   _|    _|   _|_|_|_|   _|_|_|     _|    _|   _|_|_|   _|    _|   _|_|_|_|")
-    fmt.println("Begin UCI commands.")
+    fmt.println("Cheshire by Sawyer Jackson")
+    fmt.println("Begin UCI commands")
 
 
     // make a mutable copy
@@ -55,7 +56,7 @@ parse_uci :: proc(engine: ^Engine, command: string, search: ^SearchState) -> (qu
 
     switch tokens[0] {
 
-    case "uci": fmt.printfln("id author %v\nid name Chesire %v\nuciok", uci_handshake(engine))
+    case "uci": fmt.printfln("id author %v\nid name Cheshire %v\nuciok", uci_handshake(engine))
     case "isready": fmt.println("readyok")
     case "ucinewgame": uci_new_game(engine)
     case "position": parse_position(engine, tokens, command)

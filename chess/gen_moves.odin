@@ -1,5 +1,6 @@
 package chess
 
+// does not care about board color-to-move, only cares about possible moves for the piece chosen
 gen_pseudo_moves :: proc(board: Board, crd: Coord) -> (moves: [dynamic]Move) {
     piece := board.pieces[crd]
 
@@ -16,6 +17,9 @@ gen_pseudo_moves :: proc(board: Board, crd: Coord) -> (moves: [dynamic]Move) {
     return moves
 }
 
+
+// does not care about board color-to-move, only cares about possible moves for the piece chosen.
+// this function relies on `gen_pseudo_moves`.
 gen_moves :: proc(board: Board, crd: Coord) -> (moves: [dynamic]Move) {
     moves = gen_pseudo_moves(board, crd)
     piece := board.pieces[crd]
@@ -47,7 +51,8 @@ gen_moves :: proc(board: Board, crd: Coord) -> (moves: [dynamic]Move) {
     return moves
 }
 
-move_candidates :: proc(board: Board, color: Color) -> [dynamic]Move {
+// this function relies on `gen_moves`
+all_moves :: proc(board: Board, color: Color) -> [dynamic]Move {
     candidates := make([dynamic]Move, context.temp_allocator)
     for i in 0 ..< 64 {
         piece := board.pieces[i]

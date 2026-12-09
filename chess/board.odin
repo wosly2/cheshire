@@ -113,6 +113,12 @@ R_DN_F_DN :: -9
 R_DN :: -8
 R_DN_F_UP :: -7
 
+make_unchecked_copy :: proc(board: Board, move: Move) -> Board {
+    trial := board
+    make_unchecked(&trial, move)
+    return trial
+}
+
 make_unchecked :: proc(board: ^Board, move: Move) {
     piece_moved, piece_taken := board.pieces[move.from], board.pieces[move.to]
 
