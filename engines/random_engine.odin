@@ -49,8 +49,12 @@ random_go :: proc(
 ) {
     engine := cast(^RandomEngineData)engine_data
 
+    undoable := Undoable_Board {
+        inner = engine.board,
+    }
+
     if params.perft {
-        perft_helper(engine.board, params.depth.? or_else 1)
+        perft_helper(&undoable, params.depth.? or_else 1)
         return
     }
     candidates := chess.all_moves(engine.board, chess.color_to_move(engine.board))

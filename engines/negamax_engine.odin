@@ -30,14 +30,14 @@ negamax_go :: proc(
     engine := cast(^BoardOnlyEngineData)engine_data
 
     if params.perft {
-        perft_helper(engine.board, params.depth.? or_else 1)
+        perft_helper(&engine.board, params.depth.? or_else 1)
         return
     }
 
     depth := params.depth.? or_else 5
     if params.infinite do depth = 99999
 
-    best_move = iterative_search(engine.board, depth, negamax, simple_eval_board, ctrl)
+    best_move = iterative_search(engine.board.inner, depth, negamax, simple_eval_board, ctrl)
 
     return
 }

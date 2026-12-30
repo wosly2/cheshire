@@ -91,12 +91,12 @@ pawn_pseudo_moves :: proc(board: Board, crd: Coord, color: Color) -> (moves: [dy
 
     // double jumping
 
-    start_rank_l := Coord(RR_1_L if color == .White else RR_6_L)
-    start_rank_h := Coord(RR_1_H if color == .White else RR_6_H)
+    start_rank_l := Coord(RANK_1_LO if color == .White else RANK_6_LO)
+    start_rank_h := Coord(RANK_1_HI if color == .White else RANK_6_HI)
     if start_rank_l <= crd && crd <= start_rank_h {
-        jumps_over := Coord(int(crd) + (R_UP if color == .White else R_DN))
+        jumps_over := Coord(int(crd) + (RANK_UP if color == .White else RANK_DOWN))
         if board.pieces[jumps_over].type == .None {
-            to := Coord(int(crd) + (2 * R_UP if color == .White else 2 * R_DN))
+            to := Coord(int(crd) + (2 * RANK_UP if color == .White else 2 * RANK_DOWN))
             append(&pushes, Move{from = crd, to = to})
         }
     }
@@ -196,14 +196,14 @@ slide_pseudo_moves :: proc(board: Board, crd: Coord, diag: bool, card: bool) -> 
     file, rank := int(crd % 8), int(crd / 8)
 
     slides := [8]Slide {
-        Slide{n = min(7 - file, 7 - rank), inc = R_UP_F_UP},
-        Slide{n = min(file, 7 - rank), inc = R_UP_F_DN},
-        Slide{n = min(7 - file, rank), inc = R_DN_F_UP},
-        Slide{n = min(file, rank), inc = R_DN_F_DN},
-        Slide{n = 7 - rank, inc = R_UP},
-        Slide{n = rank, inc = R_DN},
-        Slide{n = 7 - file, inc = F_UP},
-        Slide{n = file, inc = F_DN},
+        Slide{n = min(7 - file, 7 - rank), inc = RANK_UP_FILE_UP},
+        Slide{n = min(file, 7 - rank), inc = RANK_UP_FILE_DOWN},
+        Slide{n = min(7 - file, rank), inc = RANK_DOWN_FILE_UP},
+        Slide{n = min(file, rank), inc = RANK_DOWN_FILE_DOWN},
+        Slide{n = 7 - rank, inc = RANK_UP},
+        Slide{n = rank, inc = RANK_DOWN},
+        Slide{n = 7 - file, inc = FILE_UP},
+        Slide{n = file, inc = FILE_DOWN},
     }
 
     if diag {slide_ray(&moves, board, crd, slides[0:4])}

@@ -71,8 +71,8 @@ is_castling :: proc(board: Board, move: Move) -> Castles {
 pawn_is_promoted :: proc(board: Board, move: Move) -> bool {
     piece := board.pieces[move.from]
     if piece.type != .Pawn {return false}
-    promote_rank_l := Coord(RR_7_L if piece.color == .White else RR_0_L)
-    promote_rank_h := Coord(RR_7_H if piece.color == .White else RR_0_H)
+    promote_rank_l := Coord(RANK_7_LO if piece.color == .White else RANK_0_LO)
+    promote_rank_h := Coord(RANK_7_HI if piece.color == .White else RANK_0_HI)
     return promote_rank_l <= move.to && move.to <= promote_rank_h
 }
 

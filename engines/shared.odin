@@ -14,11 +14,13 @@ naive_position_helper :: proc(board: ^chess.Board, starting_pos: chess.Board, mo
     }
 }
 
-perft_helper :: proc(board: chess.Board, depth: int, root := true) -> (nodes: int) {
+perft_helper :: proc(board: ^Undoable_Board, depth: int, root := true) -> (nodes: int) {
     if depth <= 0 do return 1
-    for move in chess.all_moves(board, chess.color_to_move(board)) {
-        branch_copy := board; chess.make_unchecked(&branch_copy, move)
-        branch_nodes := perft_helper(branch_copy, depth - 1, root = false)
+    for move in chess.all_moves(board.inner, chess.color_to_move(board.inner)) {
+        domake(board, move)
+        branch_nodes := perft_helper(board, depth - 1, root = false)
+        unmake(board)
+
         nodes += branch_nodes
         if root do fmt.printfln("%v: %v", chess.move_to_string(move), branch_nodes)
     }

@@ -1,6 +1,8 @@
 package chess
 
+import sa "core:container/small_array"
 import "core:slice"
+
 Piece :: bit_field u8 {
     type:  PieceType | 3,
     color: Color     | 1,
@@ -9,7 +11,7 @@ Piece :: bit_field u8 {
 Coord :: distinct u8
 
 // checks if the coordinate is possible and returns a Coord u8
-coord :: proc(file, rank: int) -> (Coord, bool) {
+coord :: #force_inline proc "contextless" (file, rank: int) -> (Coord, bool) {
     if file < 0 || 7 < file || rank < 0 || 7 < rank {
         return 0, false
     } else {
@@ -94,24 +96,31 @@ cond_bitboard :: proc(board: Board, cond: proc(_: Piece) -> bool) -> (bboard: Bi
 }
 
 // Rank range constants
-RR_0_L, RR_0_H :: 0 * 8, 0 * 8 + 7
-RR_1_L, RR_1_H :: 1 * 8, 1 * 8 + 7
-RR_2_L, RR_2_H :: 2 * 8, 2 * 8 + 7
-RR_3_L, RR_3_H :: 3 * 8, 3 * 8 + 7
-RR_4_L, RR_4_H :: 4 * 8, 4 * 8 + 7
-RR_5_L, RR_5_H :: 5 * 8, 5 * 8 + 7
-RR_6_L, RR_6_H :: 6 * 8, 6 * 8 + 7
-RR_7_L, RR_7_H :: 7 * 8, 7 * 8 + 7
+
+RANK_0_LO, RANK_0_HI :: 0 * 8, 0 * 8 + 7
+RANK_1_LO, RANK_1_HI :: 1 * 8, 1 * 8 + 7
+RANK_2_LO, RANK_2_HI :: 2 * 8, 2 * 8 + 7
+RANK_3_LO, RANK_3_HI :: 3 * 8, 3 * 8 + 7
+RANK_4_LO, RANK_4_HI :: 4 * 8, 4 * 8 + 7
+RANK_5_LO, RANK_5_HI :: 5 * 8, 5 * 8 + 7
+RANK_6_LO, RANK_6_HI :: 6 * 8, 6 * 8 + 7
+RANK_7_LO, RANK_7_HI :: 7 * 8, 7 * 8 + 7
 
 // Move translation constants
-R_UP_F_DN :: 7
-R_UP :: 8
-R_UP_F_UP :: 9
-F_DN :: -1
-F_UP :: 1
-R_DN_F_DN :: -9
-R_DN :: -8
-R_DN_F_UP :: -7
+
+RANK_UP_FILE_DOWN :: 7
+RANK_UP :: 8
+RANK_UP_FILE_UP :: 9
+FILE_DOWN :: -1
+FILE_UP :: 1
+RANK_DOWN_FILE_DOWN :: -9
+RANK_DOWN :: -8
+RANK_DOWN_FILE_UP :: -7
+
+// This can produce invalid coordinates, so ensure you're using a proper offset
+add :: #force_inline proc(crd: Coord, x: int) -> Coord {
+    return Coord(int(crd) + x)
+}
 
 make_unchecked_copy :: proc(board: Board, move: Move) -> Board {
     trial := board
@@ -160,7 +169,7 @@ make_unchecked :: proc(board: ^Board, move: Move) {
        move.to == en_passant_value {
         board.pieces[move.to] = piece_moved
         board.pieces[move.from] = {}
-        board.pieces[Coord(int(en_passant_value) + (R_DN if piece_moved.color == .White else R_UP))] = {}
+        board.pieces[Coord(int(en_passant_value) + (RANK_DOWN if piece_moved.color == .White else RANK_UP))] = {}
 
         // otherwise
     } else {
@@ -204,7 +213,7 @@ make_unchecked :: proc(board: ^Board, move: Move) {
     board.en_passant = nil
     if piece_moved.type == .Pawn {
         diff := int(move.to) - int(move.from)
-        if diff == 2 * R_UP || diff == 2 * R_DN {
+        if diff == 2 * RANK_UP || diff == 2 * RANK_DOWN {
             board.en_passant = Coord(int(move.from) + diff / 2)
         }
     }
@@ -221,4 +230,95 @@ make_checked :: proc(board: ^Board, move: Move) -> bool {
     free_all(context.temp_allocator)
 
     return false
+}
+
+/* === Domake & Unmake === */
+
+Undo :: struct {
+    move:        Move,
+    piece_moved: Piece,
+    piece_taken: Piece,
+    en_passant:  Maybe(Coord),
+    flags:       bit_set[BoardFlag],
+}
+
+Undoable_Board :: struct {
+    inner: Board,
+    // This uses a `Small_Array` as it is just a
+    // `[1024]Undo` with a counter and better API.
+    undos: sa.Small_Array(1024, Undo),
+}
+
+domake :: proc(board: ^Undoable_Board, move: Move) {
+    sa.append(
+        &board.undos,
+        // the move, the piece moved, the piece taken, the en_passant state, the board flags
+        Undo{move, board.inner.pieces[move.from], board.inner.pieces[move.to], board.inner.en_passant, board.inner.flags},
+    )
+    make_unchecked(&board.inner, move)
+}
+
+// Castling constants
+
+BLACK_QUEENSIDE_CASTLE :: Move{60, 58, {}}
+BLACK_KINGSIDE_CASTLE :: Move{60, 62, {}}
+WHITE_QUEENSIDE_CASTLE :: Move{4, 2, {}}
+WHITE_KINGSIDE_CASTLE :: Move{4, 6, {}}
+
+BLACK_QUEENSIDE_ROOK :: Coord(56)
+BLACK_KINGSIDE_ROOK :: Coord(63)
+WHITE_QUEENSIDE_ROOK :: Coord(0)
+WHITE_KINGSIDE_ROOK :: Coord(7)
+
+BLACK_QUEENSIDE_ROOK_CASTLED :: Coord(59)
+BLACK_KINGSIDE_ROOK_CASTLED :: Coord(61)
+WHITE_QUEENSIDE_ROOK_CASTLED :: Coord(3)
+WHITE_KINGSIDE_ROOK_CASTLED :: Coord(5)
+
+unmake :: proc(board: ^Undoable_Board) {
+    undo := sa.pop_back_safe(&board.undos) or_else panic("Cannot undo a board at its starting position!")
+
+    // put back the moved and taken pieces
+    board.inner.pieces[undo.move.from] = undo.piece_moved
+    board.inner.pieces[undo.move.to] = undo.piece_taken
+
+    // put back the board state
+    board.inner.en_passant = undo.en_passant
+    board.inner.flags = undo.flags
+
+    color := undo.piece_moved.color
+
+    // move the rook back if this was a castle
+    if undo.piece_moved.type == .King {
+        switch undo.move {
+        case BLACK_QUEENSIDE_CASTLE: uncastle_rook(board, BLACK_QUEENSIDE_ROOK, BLACK_QUEENSIDE_ROOK_CASTLED, color)
+        case BLACK_KINGSIDE_CASTLE: uncastle_rook(board, BLACK_KINGSIDE_ROOK, BLACK_KINGSIDE_ROOK_CASTLED, color)
+        case WHITE_QUEENSIDE_CASTLE: uncastle_rook(board, WHITE_QUEENSIDE_ROOK, WHITE_QUEENSIDE_ROOK_CASTLED, color)
+        case WHITE_KINGSIDE_CASTLE: uncastle_rook(board, WHITE_KINGSIDE_ROOK, WHITE_KINGSIDE_ROOK_CASTLED, color)
+        }
+    }
+
+    // give back the pawn captured en passant
+    if en_passant, ok := undo.en_passant.?; ok && undo.piece_moved.type == .Pawn && undo.move.to == en_passant {
+        ep_pawn_square: Coord
+        switch color {
+        case .Black: ep_pawn_square = add(en_passant, RANK_UP)
+        case .White: ep_pawn_square = add(en_passant, RANK_DOWN)
+        }
+
+        board.inner.pieces[ep_pawn_square] = Piece {
+            type  = .Pawn,
+            color = opposite(color),
+        }
+    }
+}
+
+uncastle_rook :: proc(board: ^Undoable_Board, start, castled: Coord, color: type_of(Piece{}.color)) {
+    board.inner.pieces[start] = Piece {
+        type  = .Rook,
+        color = color,
+    }
+    board.inner.pieces[castled] = Piece {
+        type = .None,
+    }
 }
